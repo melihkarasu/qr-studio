@@ -1,3 +1,13 @@
+/* Standalone Runtime Shim (qr-studio) — zero-backend, zero-login, localStorage-only via VibeRuntime */
+window.__VIBE_STANDALONE__ = true;
+window.__VIBE_APP_ID__ = "qr-studio";
+if (typeof window.isLoggedIn !== 'function') window.isLoggedIn = function () { return false; };
+if (typeof window.getCurrentUser !== 'function') window.getCurrentUser = function () { return null; };
+if (typeof window.syncAppUserData !== 'function') window.syncAppUserData = async function () { return null; };
+if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async function (aid, k, v) {
+  return window.VibeRuntime ? window.VibeRuntime.storage.set(aid, k, v) : false;
+};
+
 let currentTab = 'url';
       let currentLogo = null;
       let qrCodeInstance = null;
@@ -43,9 +53,9 @@ let currentTab = 'url';
             const em = document.getElementById('vc-email').value.trim();
             const org = document.getElementById('vc-org').value.trim();
             const ti = document.getElementById('vc-title').value.trim();
-            const vu = document.getElementById('vc-url').value.trim();
-            const va = document.getElementById('vc-addr').value.trim();
-            return `BEGIN:VCARD\\nVERSION:3.0\\nN:${ln};${fn}\\nFN:${fn} ${ln}\\nORG:${org}\\nTITLE:${ti}\\nTEL:${ph}\\nEMAIL:${em}\\nURL:${vu}\\nADR:;;${va}\\nEND:VCARD`;
+            const vu = document.getElementById('vc-url')?.value.trim() || '';
+            const va = document.getElementById('vc-addr')?.value.trim() || '';
+            return `BEGIN:VCARD\nVERSION:3.0\nN:${ln};${fn}\nFN:${fn} ${ln}\nORG:${org}\nTITLE:${ti}\nTEL:${ph}\nEMAIL:${em}\nURL:${vu}\nADR:;;${va}\nEND:VCARD`;
           case 'text':
             return document.getElementById('input-text').value.trim() || 'VibeCodedApps QR Studio';
           case 'email':
@@ -57,7 +67,7 @@ let currentTab = 'url';
             const ctype = document.getElementById('crypto-type').value;
             const addr = document.getElementById('crypto-address').value.trim();
             if (!addr) return 'bitcoin:1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
-            const amt = document.getElementById('crypto-amount').value.trim();
+            const amt = document.getElementById('crypto-amount')?.value.trim() || '';
             return amt ? `${ctype}:${addr}?amount=${amt}` : `${ctype}:${addr}`;
           default:
             return 'https://github.com/melihkarasu';
@@ -244,7 +254,7 @@ let currentTab = 'url';
             navigator.clipboard.write([
               new ClipboardItem({ 'image/png': blob })
             ]).then(function() {
-              showToast('✓ QR Kod panoya kopyalandı!');
+              showToast('QR Kod panoya kopyalandı!');
             }).catch(function() {
               showToast('Panoya kopyalama başarısız oldu.');
             });
@@ -260,16 +270,70 @@ let currentTab = 'url';
       }
 
       // -------------------------------------------------------------
-      // Kayıtlı QR Kodlarım (Storage & Management)
+      // Kayıtlı QR Kodlarım (Veritabanı - user_app_data)
       // -------------------------------------------------------------
-      const STORAGE_KEY = 'vibe_saved_qrs';
+      const QR_DB_APP_ID = 'qr-studio';
+      const QR_DB_KEY = 'saved_qrs';
+      let savedQrsCache = [];
+
+      function getAuthHeader() {
+        const t = (typeof localStorage !== 'undefined' && localStorage.getItem('vibe_token')) || '';
+        return t ? { 'Authorization': 'Bearer ' + t } : {};
+      }
+
+      // Eski localStorage koleksiyonunu bir kez veritabanına tasir (kural: monorepoda localStorage kullanılmaz)
+      async function migrateLegacyQrs() {
+        try {
+          const legacyRaw = localStorage.getItem('vibe_saved_qrs');
+          if (!legacyRaw) return;
+          let legacy;
+          try { legacy = JSON.parse(legacyRaw); } catch(e2) { localStorage.removeItem('vibe_saved_qrs'); return; }
+          if (Array.isArray(legacy) && legacy.length > 0 && savedQrsCache.length === 0) {
+            savedQrsCache = legacy;
+            renderSavedQrs();
+            const ok = await persistSavedQrsToDb();
+            if (ok) localStorage.removeItem('vibe_saved_qrs'); // yalnizca DB'ye yazildiyca yereli sil
+          } else {
+            localStorage.removeItem('vibe_saved_qrs'); // DB zaten dolu ya da legacy bos: yerel kopya gereksiz
+          }
+        } catch(e) {}
+      }
+
+      async function loadSavedQrsFromDb() {
+        try {
+          const res = await fetch('/api/user-data/' + QR_DB_APP_ID, { headers: getAuthHeader(), credentials: 'include' });
+          if (res.ok) {
+            const json = await res.json();
+            if (json && json.success && json.data && Array.isArray(json.data[QR_DB_KEY])) {
+              savedQrsCache = json.data[QR_DB_KEY];
+            }
+          }
+          await migrateLegacyQrs();
+        } catch(e) {
+          console.warn('[QR Studio] Koleksiyon veritabanından alınamadı:', e.message);
+        }
+        renderSavedQrs();
+      }
+
+      async function persistSavedQrsToDb() {
+        try {
+          const res = await fetch('/api/user-data/' + QR_DB_APP_ID, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+            credentials: 'include',
+            body: JSON.stringify({ key: QR_DB_KEY, value: savedQrsCache })
+          });
+          if (res.status === 401) { showToast('Koleksiyonunuzun kaydedilmesi için giriş yapmanız gerekiyor.'); return false; }
+            if (!res.ok) return false;
+            return true;
+        } catch(e) {
+          console.error('[QR Studio] Veritabanına kaydedilemedi:', e.message);
+          return false;
+        }
+      }
 
       function getSavedQrs() {
-        try {
-          return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-        } catch(e) {
-          return [];
-        }
+        return savedQrsCache;
       }
 
       function saveCurrentQR() {
@@ -329,9 +393,10 @@ let currentTab = 'url';
         };
 
         qrs.unshift(item);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(qrs));
+        savedQrsCache = qrs;
         renderSavedQrs();
-        showToast('✓ "' + title + '" tüm bilgileriyle koleksiyonunuza kaydedildi!');
+        persistSavedQrsToDb();
+        showToast('"' + title + '" tüm bilgileriyle koleksiyonunuza kaydedildi!');
       }
 
       function renderSavedQrs() {
@@ -357,7 +422,7 @@ let currentTab = 'url';
               <p class="text-xs text-mistral-slate font-mono truncate mb-4">${qr.data}</p>
             </div>
             <div class="flex items-center justify-between gap-2 pt-3 border-t border-mistral-hairline">
-              <button onclick="restoreSavedQR('${qr.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-700 font-medium transition">
+              <button onclick="restoreSavedQR('${qr.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-teal-600/30 hover:bg-teal-600/50 text-teal-700 font-medium transition">
                 Yükle & Düzenle
               </button>
               <button onclick="deleteSavedQR('${qr.id}')" class="text-xs text-mistral-stone hover:text-rose-400 transition">
@@ -506,21 +571,23 @@ let currentTab = 'url';
         toggleGradientMode();
         updateQR();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast('✓ "' + qr.title + '" tüm alanlarıyla yüklendi!');
+        showToast('"' + qr.title + '" tüm alanlarıyla yüklendi!');
       }
 
       function deleteSavedQR(id) {
         if (!confirm('Bu kayıtlı QR kodunu silmek istediğinize emin misiniz?')) return;
-        let qrs = getSavedQrs();
-        qrs = qrs.filter(q => q.id !== id);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(qrs));
+        savedQrsCache = savedQrsCache.filter(q => q.id !== id);
         renderSavedQrs();
+        persistSavedQrsToDb();
       }
 
-      function clearAllSavedQrs() {
+      async function clearAllSavedQrs() {
         if (!confirm('Tüm kayıtlı QR kodlarını silmek istediğinize emin misiniz?')) return;
-        localStorage.removeItem(STORAGE_KEY);
+        savedQrsCache = [];
         renderSavedQrs();
+        try {
+          await fetch('/api/user-data/' + QR_DB_APP_ID + '/' + QR_DB_KEY, { method: 'DELETE', headers: getAuthHeader(), credentials: 'include' });
+        } catch(e) {}
       }
 
       // Kullanıcı oturumu açıkken badge güncelle
@@ -539,13 +606,13 @@ let currentTab = 'url';
       document.addEventListener('DOMContentLoaded', function() {
         handleBgChange();
         updateQR();
-        renderSavedQrs();
+        loadSavedQrsFromDb();
       });
       // Fallback
       setTimeout(() => {
         if (!qrCodeInstance) {
           handleBgChange();
           updateQR();
-          renderSavedQrs();
+          loadSavedQrsFromDb();
         }
       }, 300);

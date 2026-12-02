@@ -2,74 +2,63 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QR Studio - Standalone</title>
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="css/mistral-theme.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c1917' stroke='%2344403c' stroke-width='1.5'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='-apple-system,BlinkMacSystemFont,Inter,sans-serif' font-weight='800' font-size='13' letter-spacing='-0.5'%3EMK%3C/text%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>QR Studio — VibeCodedApps Standalone</title>
+  <!-- Self-Hosted Local Fonts (KVKK m.9 & GDPR Art. 44 — Zero External Font CDN) -->
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <!-- Precompiled Tailwind CSS + MK Studio Mistral Theme -->
+  <link rel="stylesheet" href="css/tailwind.min.css">
+  <link rel="stylesheet" href="css/mistral-theme.css">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231E2028'/%3E%3Cstop offset='100%25' stop-color='%23090A0F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='10' fill='url(%23bg)' stroke='%232E323E' stroke-width='1.5'/%3E%3Cpath d='M7.5 27.5V12.5H10.6L14.5 20.2L18.4 12.5H21.5V27.5H18.6V17.6L15.4 23.8H13.6L10.4 17.6V27.5H7.5Z' fill='%23FFFFFF'/%3E%3Cpath d='M24.2 27.5V12.5H27.2V19.2L32.8 12.5H36.5L30.5 19.4L36.8 27.5H33.1L28.4 21.3L27.2 22.7V27.5H24.2Z' fill='%23FFFFFF'/%3E%3Ccircle cx='35.2' cy='9.2' r='2' fill='%23FA520F'/%3E%3C/svg%3E">
+  <script>
+    window.__VIBE_STANDALONE__ = true;
+    window.__VIBE_APP_ID__ = "qr-studio";
+  </script>
+  <script src="js/vibe-runtime.js"></script>
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"></script>
-
-  <style>
-    :root { --mistral-ink: #1c1917; --mistral-slate: #78716c; --mistral-stone: #a8a29e; --mistral-hairline: #e7e5e4; --mistral-cream: #f5f5f4; --mistral-beige-deep: #d6d3d1; }
-    body { font-family: 'Inter', sans-serif; background-color: #fafaf9; color: var(--mistral-ink); }
-    h1, h2, .font-editorial { font-family: 'Newsreader', serif; }
-    .font-mono { font-family: 'JetBrains Mono', monospace; }
-    .text-mistral-ink { color: var(--mistral-ink); }
-    .text-mistral-slate { color: var(--mistral-slate); }
-    .text-mistral-stone { color: var(--mistral-stone); }
-    .bg-mistral-cream { background-color: var(--mistral-cream); }
-    .border-mistral-hairline { border-color: var(--mistral-hairline); }
-    .bg-mistral-canvas { background-color: #0f172a; }
-  </style>
 </head>
-<body class="p-4 md:p-8">
-  <div class="max-w-6xl mx-auto">
-    <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<body class="bg-mistral-canvas text-mistral-ink min-h-screen flex flex-col antialiased selection:bg-mistral-orange selection:text-white">
+  <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 w-full">
+<div class="vibe-page-header mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-3">
-          <a href="https://github.com/melihkarasu" target="_blank" class="text-mistral-slate hover:text-teal-600 transition text-sm flex items-center gap-1">&larr; GitHub Profiline Dön</a>
-          <span class="text-mistral-stone">|</span>
-          <span class="px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-700 text-xs font-semibold">Open Source Edition</span>
+          
+          <span class="px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-mistral-orange text-[11px] font-mono font-bold">Web Araçları</span>
         </div>
-        <h1 class="text-3xl sm:text-4xl font-normal font-editorial tracking-tight mt-1.5 text-mistral-ink flex items-center gap-2"><span>📱</span> QR Studio</h1>
+        <div class="flex items-center gap-3.5 mt-2"><span class="vibe-header-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-mistral-ink font-editorial">QR Studio</h1></div>
         <p class="text-mistral-slate text-sm mt-0.5">
           Gradyan renkli, logolu ve yüksek çözünürlüklü vektörel QR kod tasarım platformu.
         </p>
       </div>
-      <div id="qr-user-badge" class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline text-xs text-mistral-slate">
-        <span class="w-2 h-2 rounded-full bg-teal-400"></span>
-        <span id="qr-user-name">Kullanıcı Koleksiyonu Aktif</span>
-      </div>
+      
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <!-- SOL KOLON: Form ve Tasarım Ayarları (7 Kolon) -->
       <div class="lg:col-span-7 space-y-6">
-
+        
         <!-- 1. VERİ TÜRÜ SEÇİMİ (TABS) -->
         <div class="p-6 rounded-2xl bg-white border border-mistral-hairline shadow-sm">
           <label class="block text-xs font-semibold uppercase tracking-wider text-mistral-slate mb-3">1. İçerik Türü</label>
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-5">
             <button onclick="setTab('url')" id="tab-url" class="tab-btn py-2 px-3 rounded-xl text-xs font-medium border border-teal-500 bg-teal-500/20 text-teal-700 transition flex flex-col items-center gap-1">
-              <span class="text-base">🔗</span> URL
+              <span class="text-base"><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span> URL
             </button>
             <button onclick="setTab('wifi')" id="tab-wifi" class="tab-btn py-2 px-3 rounded-xl text-xs font-medium border border-mistral-hairline bg-white hover:bg-mistral-cream text-mistral-slate transition flex flex-col items-center gap-1">
-              <span class="text-base">📶</span> Wi-Fi
+              <span class="text-base"><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span> Wi-Fi
             </button>
             <button onclick="setTab('vcard')" id="tab-vcard" class="tab-btn py-2 px-3 rounded-xl text-xs font-medium border border-mistral-hairline bg-white hover:bg-mistral-cream text-mistral-slate transition flex flex-col items-center gap-1">
-              <span class="text-base">👤</span> vCard
+              <span class="text-base"><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> vCard
             </button>
             <button onclick="setTab('text')" id="tab-text" class="tab-btn py-2 px-3 rounded-xl text-xs font-medium border border-mistral-hairline bg-white hover:bg-mistral-cream text-mistral-slate transition flex flex-col items-center gap-1">
-              <span class="text-base">📝</span> Metin
+              <span class="text-base"><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span> Metin
             </button>
             <button onclick="setTab('email')" id="tab-email" class="tab-btn py-2 px-3 rounded-xl text-xs font-medium border border-mistral-hairline bg-white hover:bg-mistral-cream text-mistral-slate transition flex flex-col items-center gap-1">
-              <span class="text-base">✉️</span> E-posta
+              <span class="text-base"><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span> E-posta
             </button>
             <button onclick="setTab('crypto')" id="tab-crypto" class="tab-btn py-2 px-3 rounded-xl text-xs font-medium border border-mistral-hairline bg-white hover:bg-mistral-cream text-mistral-slate transition flex flex-col items-center gap-1">
-              <span class="text-base">💳</span> Kripto
+              <span class="text-base"><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span> Kripto
             </button>
           </div>
 
@@ -81,9 +70,9 @@
               <input type="url" id="input-url" value="https://github.com/melihkarasu" oninput="updateQR()" placeholder="https://example.com" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline focus:border-teal-400 focus:outline-none text-mistral-ink text-sm">
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="document.getElementById('input-url').value='https://github.com/melihkarasu'; updateQR();" class="text-xs text-teal-600 hover:underline">Örnek: GitHub Profilim</button>
+              <button onclick="document.getElementById('input-url').value='https://github.com/melihkarasu'; updateQR();" class="text-xs text-teal-400 hover:underline">Örnek: GitHub Profilim</button>
               <span class="text-mistral-stone">•</span>
-              <button onclick="document.getElementById('input-url').value='https://github.com/melihkarasu/VibeCodedApps'; updateQR();" class="text-xs text-teal-600 hover:underline">Örnek: VibeCodedApps</button>
+              <button onclick="document.getElementById('input-url').value='https://github.com/melihkarasu/VibeCodedApps'; updateQR();" class="text-xs text-teal-400 hover:underline">Örnek: VibeCodedApps</button>
             </div>
           </div>
 
@@ -91,16 +80,16 @@
           <div id="pane-wifi" class="tab-pane hidden space-y-3">
             <div>
               <label class="block text-xs font-medium text-mistral-slate mb-1">Ağ Adı (SSID)</label>
-              <input type="text" id="wifi-ssid" placeholder="Ev_Wi-Fi" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+              <input type="text" id="wifi-ssid" placeholder="Ev_Wi-Fi" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Şifre</label>
-                <input type="text" id="wifi-pass" placeholder="Ağ Şifresi" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+                <input type="text" id="wifi-pass" placeholder="Ağ Şifresi" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
               </div>
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Şifreleme Türü</label>
-                <select id="wifi-type" onchange="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm text-mistral-ink">
+                <select id="wifi-type" onchange="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm text-mistral-ink">
                   <option value="WPA">WPA/WPA2 (Standart)</option>
                   <option value="WEP">WEP</option>
                   <option value="nopass">Şifresiz (Açık Ağ)</option>
@@ -118,41 +107,41 @@
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Ad</label>
-                <input type="text" id="vc-first" placeholder="Melih" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+                <input type="text" id="vc-first" placeholder="Melih" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
               </div>
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Soyad</label>
-                <input type="text" id="vc-last" placeholder="Karasu" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+                <input type="text" id="vc-last" placeholder="Karasu" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Telefon</label>
-                <input type="tel" id="vc-phone" placeholder="+90 555 000 0000" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+                <input type="tel" id="vc-phone" placeholder="+90 555 000 0000" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
               </div>
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">E-posta</label>
-                <input type="email" id="vc-email" placeholder="ornek@alanadi.com" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+                <input type="email" id="vc-email" placeholder="ornek@alanadi.com" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Şirket / Kurum</label>
-                <input type="text" id="vc-org" placeholder="Şirket A.Ş." oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+                <input type="text" id="vc-org" placeholder="Şirket A.Ş." oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
               </div>
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Unvan</label>
-                <input type="text" id="vc-title" placeholder="Yazılım Mühendisi" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+                <input type="text" id="vc-title" placeholder="Yazılım Mühendisi" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Web Sitesi</label>
-                <input type="url" id="vc-url" placeholder="https://example.com" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+                <input type="url" id="vc-url" placeholder="https://example.com" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
               </div>
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Adres</label>
-                <input type="text" id="vc-addr" placeholder="Şehir, Ülke" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+                <input type="text" id="vc-addr" placeholder="Şehir, Ülke" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
               </div>
             </div>
           </div>
@@ -161,7 +150,7 @@
           <div id="pane-text" class="tab-pane hidden space-y-3">
             <div>
               <label class="block text-xs font-medium text-mistral-slate mb-1">Serbest Metin / Not</label>
-              <textarea id="input-text" rows="3" placeholder="QR koda dönüştürmek istediğiniz herhangi bir metni buraya yazın..." oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm text-mistral-ink"></textarea>
+              <textarea id="input-text" rows="3" placeholder="QR koda dönüştürmek istediğiniz herhangi bir metni buraya yazın..." oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm text-mistral-ink vibe-autogrow"></textarea>
             </div>
           </div>
 
@@ -169,15 +158,15 @@
           <div id="pane-email" class="tab-pane hidden space-y-3">
             <div>
               <label class="block text-xs font-medium text-mistral-slate mb-1">Alıcı E-posta</label>
-              <input type="email" id="mail-to" placeholder="iletisim@alanadi.com" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+              <input type="email" id="mail-to" placeholder="iletisim@alanadi.com" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
             </div>
             <div>
               <label class="block text-xs font-medium text-mistral-slate mb-1">Konu</label>
-              <input type="text" id="mail-subject" placeholder="Merhaba!" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+              <input type="text" id="mail-subject" placeholder="Merhaba!" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
             </div>
             <div>
               <label class="block text-xs font-medium text-mistral-slate mb-1">Mesaj Gövdesi</label>
-              <textarea id="mail-body" rows="2" placeholder="E-posta içeriği..." oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm"></textarea>
+              <textarea id="mail-body" rows="2" placeholder="E-posta içeriği..." oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm vibe-autogrow"></textarea>
             </div>
           </div>
 
@@ -186,7 +175,7 @@
             <div class="grid grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Para Birimi</label>
-                <select id="crypto-type" onchange="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm text-mistral-ink">
+                <select id="crypto-type" onchange="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm text-mistral-ink">
                   <option value="bitcoin">Bitcoin (BTC)</option>
                   <option value="ethereum">Ethereum (ETH)</option>
                   <option value="solana">Solana (SOL)</option>
@@ -194,12 +183,12 @@
               </div>
               <div class="col-span-2">
                 <label class="block text-xs font-medium text-mistral-slate mb-1">Cüzdan Adresi</label>
-                <input type="text" id="crypto-address" placeholder="1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+                <input type="text" id="crypto-address" placeholder="1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
               </div>
             </div>
             <div>
               <label class="block text-xs font-medium text-mistral-slate mb-1">Miktar (Opsiyonel)</label>
-              <input type="text" id="crypto-amount" placeholder="0.05" oninput="updateQR()" class="w-full px-4 py-2.5 rounded-xl bg-white border border-mistral-hairline text-sm">
+              <input type="text" id="crypto-amount" placeholder="0.05" oninput="updateQR()" class="w-full px-4 py-2 rounded-xl bg-white border border-mistral-hairline text-sm">
             </div>
           </div>
 
@@ -208,7 +197,7 @@
         <!-- 2. STİL & ŞEKİL AYARLARI -->
         <div class="p-6 rounded-2xl bg-white border border-mistral-hairline shadow-sm space-y-5">
           <label class="block text-xs font-semibold uppercase tracking-wider text-mistral-slate">2. Desen & Şekil Stilleri</label>
-
+          
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <!-- Nokta Tipi -->
             <div>
@@ -321,27 +310,27 @@
         <div class="p-6 rounded-2xl bg-white border border-mistral-hairline shadow-sm space-y-4">
           <div class="flex items-center justify-between">
             <label class="block text-xs font-semibold uppercase tracking-wider text-mistral-slate">4. Orta Logo / İkon</label>
-            <button id="btn-remove-logo" onclick="removeLogo()" class="hidden text-xs text-rose-500 hover:underline">Logoyu Kaldır</button>
+            <button id="btn-remove-logo" onclick="removeLogo()" class="hidden text-xs text-rose-400 hover:underline">Logoyu Kaldır</button>
           </div>
 
           <!-- Hazır İkonlar -->
           <div>
             <span class="block text-xs text-mistral-slate mb-2">Popüler Hazır Simgeler:</span>
             <div class="flex flex-wrap gap-2">
-              <button onclick="setPresetLogo('github')" class="px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-teal-400 text-xs flex items-center gap-1.5">
-                <span>🐙</span> GitHub
+              <button onclick="setPresetLogo('github')" class="px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-mistral-hairline text-xs flex items-center gap-1.5">
+                <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg></span> GitHub
               </button>
-              <button onclick="setPresetLogo('wifi')" class="px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-teal-400 text-xs flex items-center gap-1.5">
-                <span>📶</span> Wi-Fi
+              <button onclick="setPresetLogo('wifi')" class="px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-mistral-hairline text-xs flex items-center gap-1.5">
+                <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span> Wi-Fi
               </button>
-              <button onclick="setPresetLogo('link')" class="px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-teal-400 text-xs flex items-center gap-1.5">
-                <span>🔗</span> Link
+              <button onclick="setPresetLogo('link')" class="px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-mistral-hairline text-xs flex items-center gap-1.5">
+                <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span> Link
               </button>
-              <button onclick="setPresetLogo('star')" class="px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-teal-400 text-xs flex items-center gap-1.5">
-                <span>⭐</span> Yıldız
+              <button onclick="setPresetLogo('star')" class="px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-mistral-hairline text-xs flex items-center gap-1.5">
+                <span></span> Yıldız
               </button>
-              <button onclick="setPresetLogo('bolt')" class="px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-teal-400 text-xs flex items-center gap-1.5">
-                <span>⚡</span> Şimşek
+              <button onclick="setPresetLogo('bolt')" class="px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-mistral-hairline text-xs flex items-center gap-1.5">
+                <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> Şimşek
               </button>
             </div>
           </div>
@@ -349,7 +338,7 @@
           <!-- Özel Dosya Yükleme -->
           <div class="pt-2">
             <label class="block text-xs text-mistral-slate mb-1">Veya Kendi Logonuzu Yükleyin (PNG, SVG, JPG):</label>
-            <input type="file" id="file-logo" accept="image/*" onchange="handleFileUpload(event)" class="text-xs text-mistral-slate file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-mistral-cream file:text-mistral-ink hover:file:bg-mistral-cream-deeper cursor-pointer">
+            <input type="file" id="file-logo" accept="image/*" onchange="handleFileUpload(event)" class="text-xs text-mistral-slate file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:text-mistral-ink font-boldbg-mistral-cream-light file:text-mistral-ink font-bold hover:file:bg-mistral-cream-deeper cursor-pointer">
           </div>
 
           <!-- Logo Boyut & Margin Slider -->
@@ -376,7 +365,7 @@
       <!-- SAĞ KOLON: Canlı Önizleme & İndirme (5 Kolon - Sticky) -->
       <div class="lg:col-span-5 sticky top-24 space-y-6">
         <div class="p-6 rounded-2xl bg-white border border-mistral-hairline shadow-xl flex flex-col items-center">
-
+          
           <div class="w-full flex items-center justify-between mb-4">
             <span class="text-xs font-semibold uppercase tracking-wider text-mistral-slate">Canlı Önizleme</span>
             <span id="qr-byte-badge" class="px-2 py-0.5 rounded-full bg-mistral-cream text-[10px] text-mistral-slate font-mono">Hazır</span>
@@ -400,19 +389,19 @@
           <!-- Aksiyon Butonları -->
           <div class="w-full grid grid-cols-2 gap-3 mt-4">
             <button onclick="downloadQR('png')" class="py-3 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-white font-medium text-sm transition shadow-md shadow-teal-500/20 flex items-center justify-center gap-2">
-              <span>📥</span> PNG İndir
+              <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> PNG İndir
             </button>
             <button onclick="downloadQR('svg')" class="py-3 px-4 rounded-xl bg-mistral-cream hover:bg-mistral-cream-deeper text-mistral-ink border border-mistral-beige-deep font-medium text-sm transition flex items-center justify-center gap-2">
-              <span>📐</span> SVG İndir
+              <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> SVG İndir
             </button>
           </div>
 
           <div class="w-full grid grid-cols-2 gap-3 mt-2">
-            <button onclick="copyToClipboard()" id="btn-copy" class="py-2.5 px-3 rounded-xl bg-white border border-mistral-hairline hover:border-teal-400 text-mistral-slate text-xs transition flex items-center justify-center gap-1.5">
-              <span>📋</span> Panoya Kopyala
+            <button onclick="copyToClipboard()" id="btn-copy" class="py-2.5 px-3 rounded-xl bg-white border border-mistral-hairline hover:border-mistral-hairline text-mistral-slate text-xs transition flex items-center justify-center gap-1.5">
+              <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span> Panoya Kopyala
             </button>
-            <button onclick="saveCurrentQR()" id="btn-save-qr" class="py-2.5 px-3 rounded-xl bg-white border border-teal-500/40 hover:border-teal-400 text-teal-600 text-xs transition flex items-center justify-center gap-1.5">
-              <span>💾</span> Koleksiyonuma Kaydet
+            <button onclick="saveCurrentQR()" id="btn-save-qr" class="py-2.5 px-3 rounded-xl bg-white border border-teal-500/40 hover:border-teal-400 text-teal-700 text-xs transition flex items-center justify-center gap-1.5">
+              <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span> Koleksiyonuma Kaydet
             </button>
           </div>
 
@@ -427,14 +416,14 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h2 class="text-2xl font-bold text-mistral-ink flex items-center gap-2">
-            <span>📚</span> Kayıtlı QR Koleksiyonum
+            <span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span> Kayıtlı QR Koleksiyonum
           </h2>
           <p class="text-mistral-slate text-xs mt-1">
-            Bu tarayıcıda kaydedilen özel tasarım QR kodlarınız — tüm form alanlarıyla birlikte saklanır ve geri yüklenebilir.
+            Tekil kimlik doğrulama (SSO) ile bu tarayıcı ve hesabınıza kaydedilen özel tasarım QR kodlarınız.
           </p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="clearAllSavedQrs()" class="text-xs text-rose-500 hover:underline px-3 py-1.5 rounded-lg border border-rose-500/20 hover:bg-rose-500/10 transition">
+          <button onclick="clearAllSavedQrs()" class="text-xs text-rose-400 hover:underline px-3 py-1.5 rounded-lg border border-rose-500/20 hover:bg-rose-500/10 transition">
             Tümünü Temizle
           </button>
         </div>
@@ -447,12 +436,17 @@
         Henüz kaydedilmiş bir QR kodunuz bulunmuyor. Yukarıdan bir QR oluşturup "Koleksiyonuma Kaydet" butonuna tıklayabilirsiniz.
       </div>
     </div>
-  </div>
 
-  <footer class="mt-16 text-center text-xs text-mistral-stone border-t border-mistral-hairline pt-6">
-    <p>Bu uygulama <a href="https://github.com/melihkarasu/VibeCodedApps" target="_blank" rel="noopener" class="underline hover:text-mistral-ink">VibeCodedApps</a> projesinin bir parçası olarak üretilmiştir.</p>
+    <!-- QR Studio Client Logic -->
+  </main>
+
+  <div class="sunset-stripe mt-auto"></div>
+  <footer class="bg-mistral-cream border-t border-mistral-beige-deep py-5 px-4 sm:px-6 text-mistral-slate text-xs">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>MK Studio · Zero-Backend Standalone Edition (Veriler yalnızca tarayıcınızda saklanır)</span>
+      <a href="https://github.com/melihkarasu/VibeCodedApps" target="_blank" rel="noopener noreferrer" class="hover:text-mistral-orange transition font-medium">VibeCodedApps Monorepo &rarr;</a>
+    </div>
   </footer>
-
-  <script src="js/app.js?v=20260929a" defer></script>
+  <script src="js/app.js" defer></script>
 </body>
 </html>
