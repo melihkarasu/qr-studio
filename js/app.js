@@ -9,6 +9,16 @@ if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async
 };
 
 let currentTab = 'url';
+// XSS Prevention: HTML escape utility
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
       let currentLogo = null;
       let qrCodeInstance = null;
 
@@ -422,10 +432,10 @@ let currentTab = 'url';
               <p class="text-xs text-mistral-slate font-mono truncate mb-4">${qr.data}</p>
             </div>
             <div class="flex items-center justify-between gap-2 pt-3 border-t border-mistral-hairline">
-              <button onclick="restoreSavedQR('${qr.id}')" class="text-xs px-2.5 py-1.5 rounded-lg bg-teal-600/30 hover:bg-teal-600/50 text-teal-700 font-medium transition">
+              <button data-vibe-onclick="restoreSavedQR|t:${qr.id} class="text-xs px-2.5 py-1.5 rounded-lg bg-teal-600/30 hover:bg-teal-600/50 text-teal-700 font-medium transition">
                 Yükle & Düzenle
               </button>
-              <button onclick="deleteSavedQR('${qr.id}')" class="text-xs text-mistral-stone hover:text-rose-400 transition">
+              <button data-vibe-onclick="deleteSavedQR|t:${qr.id} class="text-xs text-mistral-stone hover:text-rose-400 transition">
                 Sil
               </button>
             </div>
@@ -616,3 +626,5 @@ let currentTab = 'url';
           loadSavedQrsFromDb();
         }
       }, 300);
+window.deleteSavedQR = deleteSavedQR;
+window.restoreSavedQR = restoreSavedQR;
