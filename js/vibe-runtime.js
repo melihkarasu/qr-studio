@@ -31,8 +31,10 @@
           this.style.alignItems = 'center';
           this.style.justifyContent = 'center';
           this.style.lineHeight = '1';
-          if (!this.innerHTML.trim() && name && /^[a-z0-9-]+$/i.test(name)) {
-            this.innerHTML = '<i class="fa-solid fa-' + name + '"></i>';
+          if (!this.firstChild && name && /^[a-z0-9-]+$/i.test(name)) {
+            var iconEl = document.createElement('i');
+            iconEl.className = 'fa-solid fa-' + name;
+            this.appendChild(iconEl);
           }
         }
       });
@@ -206,57 +208,122 @@
     };
   }
 
-  function sanitizeFragment(htmlString, options) {
-    var opts = options || {};
+  function isDangerousUrlAttr(val) {
+    var normalized = String(val || '').replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+    return normalized.indexOf('javascript:') === 0 ||
+      normalized.indexOf('vbscript:') === 0 ||
+      normalized.indexOf('data:text/html') === 0 ||
+      normalized.indexOf('data:image/svg+xml') === 0 ||
+      normalized.indexOf('data:application/') === 0;
+  }
+
+  var SAFE_WIDTH_RE = /^\d+(?:\.\d+)?(?:%|px|rem|em)$/;
+  var SAFE_COLOR_RE = /^(?:#[0-9a-f]{3,8}|rgba?\([0-9.,\s%]+\)|white|black|transparent|inherit)$/i;
+  var SAFE_BG_RE = /^(?:#[0-9a-f]{3,8}|rgba?\([0-9.,\s%]+\)|linear-gradient\([a-z0-9#%,.\s()-]+\)|white|black|transparent)$/i;
+  var SAFE_VT_RE = /^[a-z0-9_-]+$/i;
+
+  function applySafeStyles(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    var targets = [];
+    if (root.nodeType === 1) targets.push(root);
+    root.querySelectorAll('[data-vibe-w],[data-vibe-bg],[data-vibe-color],[data-vibe-border-color],[data-vibe-vt-name]').forEach(function (el) {
+      targets.push(el);
+    });
+    for (var i = 0; i < targets.length; i += 1) {
+      var el = targets[i];
+      var w = el.getAttribute('data-vibe-w');
+      if (w && SAFE_WIDTH_RE.test(w.trim())) el.style.width = w.trim();
+      var bg = el.getAttribute('data-vibe-bg');
+      if (bg && SAFE_BG_RE.test(bg.trim())) el.style.background = bg.trim();
+      var col = el.getAttribute('data-vibe-color');
+      if (col && SAFE_COLOR_RE.test(col.trim())) el.style.color = col.trim();
+      var bc = el.getAttribute('data-vibe-border-color');
+      if (bc && SAFE_COLOR_RE.test(bc.trim())) el.style.borderColor = bc.trim();
+      var vt = el.getAttribute('data-vibe-vt-name');
+      if (vt && SAFE_VT_RE.test(vt.trim())) {
+        el.style.viewTransitionName = vt.trim();
+        el.style.viewTransitionClass = 'vibe-vt-card';
+      }
+    }
+  }
+  if (typeof global.vibeApplySafeStyles !== 'function') {
+    global.vibeApplySafeStyles = applySafeStyles;
+  }
+
+  function sanitizeContainer(htmlString, targetEl) {
     var raw = String(htmlString == null ? '' : htmlString);
-    // Use DOMParser instead of innerHTML to avoid DOM XSS sink detection
-    // This is safe: DOMParser.parseFromString doesn't execute scripts
-    var parser = new DOMParser();
-    var tpl = parser.parseFromString(raw, 'text/html');
-    tpl.querySelectorAll('script, iframe, object, embed').forEach(function (n) { n.remove(); });
-    var allowUIHandlers = opts.allowUIHandlers === true;
-    var safeHandlerPattern = /^[a-zA-Z0-9_$.]+\([^<>]*\);?$/;
-    tpl.content.querySelectorAll('*').forEach(function (node) {
+    var tag = targetEl && targetEl.tagName ? targetEl.tagName.toUpperCase() : '';
+    var isSvgCtx = !!(targetEl && targetEl.namespaceURI === 'http://www.w3.org/2000/svg');
+    var wrapped = raw;
+    var selector = null;
+    if (tag === 'TBODY' || tag === 'THEAD' || tag === 'TFOOT') {
+      wrapped = '<table><tbody>' + raw + '</tbody></table>';
+      selector = 'tbody';
+    } else if (tag === 'TABLE') {
+      wrapped = '<table>' + raw + '</table>';
+      selector = 'table';
+    } else if (tag === 'TR') {
+      wrapped = '<table><tbody><tr>' + raw + '</tr></tbody></table>';
+      selector = 'tr';
+    } else if (tag === 'SELECT' || tag === 'OPTGROUP') {
+      wrapped = '<select>' + raw + '</select>';
+      selector = 'select';
+    } else if (isSvgCtx) {
+      wrapped = '<svg xmlns="http://www.w3.org/2000/svg">' + raw + '</svg>';
+      selector = 'svg';
+    }
+    var doc = new DOMParser().parseFromString(wrapped, 'text/html');
+    var container = (selector ? doc.querySelector(selector) : null) || doc.body;
+    if (!container) return doc.body;
+    container.querySelectorAll('script, iframe, object, embed, base, meta, style, link, template, foreignobject, animate, animatetransform, animatemotion, set, handler').forEach(function (n) { n.remove(); });
+    container.querySelectorAll('*').forEach(function (node) {
+      var nodeTag = node.tagName ? node.tagName.toLowerCase() : '';
       var attrs = Array.prototype.slice.call(node.attributes || []);
       for (var i = 0; i < attrs.length; i += 1) {
         var name = attrs[i].name.toLowerCase();
         var val = (attrs[i].value || '').trim();
-        var valLower = val.toLowerCase();
-        if ((name === 'href' || name === 'src' || name === 'xlink:href' || name === 'action' || name === 'formaction') && (valLower.indexOf('javascript:') === 0 || valLower.indexOf('data:text/html') === 0)) {
+        if (name.indexOf('on') === 0 || name === 'srcdoc' || name === 'srcset' || name === 'style') {
           node.removeAttribute(attrs[i].name);
-        } else if (name.indexOf('on') === 0) {
-          if (!allowUIHandlers || !safeHandlerPattern.test(val) || /alert\s*\(|eval\s*\(|Function\s*\(|document\.cookie|fetch\s*\(/i.test(val)) {
+        } else if (name === 'href' || name === 'src' || name === 'xlink:href' || name === 'action' || name === 'formaction' || name === 'poster' || name === 'background') {
+          if (nodeTag === 'use') {
+            if (val.indexOf('#') !== 0) node.removeAttribute(attrs[i].name);
+          } else if (isDangerousUrlAttr(val)) {
             node.removeAttribute(attrs[i].name);
           }
         }
       }
     });
-    return tpl.body;
+    return container;
+  }
+
+  function sanitizeFragment(htmlString, targetEl) {
+    var container = sanitizeContainer(htmlString, targetEl);
+    var frag = document.createDocumentFragment();
+    while (container && container.firstChild) {
+      frag.appendChild(document.adoptNode(container.firstChild));
+    }
+    global.vibeApplySafeStyles(frag);
+    return frag;
   }
 
   if (typeof global.vibeSetHTML !== 'function') {
     global.vibeSetHTML = function (el, htmlString, options) {
       if (!el) return;
-      var opts = options || {};
       var raw = String(htmlString == null ? '' : htmlString);
-      if (!opts.allowUIHandlers && typeof el.setHTML === 'function') {
-        el.setHTML(raw);
-        return;
-      }
-      el.replaceChildren(sanitizeFragment(raw, opts));
+      el.replaceChildren(sanitizeFragment(raw, el));
     };
   }
 
   if (typeof global.vibeAppendHTML !== 'function') {
-    global.vibeAppendHTML = function (el, htmlString, options) {
+    global.vibeAppendHTML = function (el, htmlString) {
       if (!el) return;
-      el.appendChild(sanitizeFragment(htmlString, options));
+      el.appendChild(sanitizeFragment(htmlString, el));
     };
   }
 
 
   // -------------------------------------------------------------
-  // 4.5. Runtime DOM XSS Sink Guard (Element.prototype.innerHTML & Trusted Types)
+  // 4.5. Runtime DOM XSS Sink Guard (Element.prototype.innerHTML & DOMParser)
   // -------------------------------------------------------------
   (function installDomXssSinkGuard() {
     if (global.__VIBE_DOM_SINK_GUARD__) return;
@@ -267,32 +334,11 @@
       if (desc && typeof desc.set === 'function' && typeof desc.get === 'function') {
         var nativeSet = desc.set;
         var nativeGet = desc.get;
-        global.vibeSanitizeHTML = function (htmlString) {
+        global.vibeSanitizeHTML = function (htmlString, targetEl) {
           var raw = String(htmlString == null ? '' : htmlString);
           if (!raw || raw.indexOf('<') === -1) return raw;
-          if (!/<\s*(?:script|iframe|object|embed)\b|on[a-z]+\s*=|javascript\s*:|data\s*:\s*text\/html/i.test(raw)) {
-            return raw;
-          }
-          var tpl = document.createElement('template');
-          nativeSet.call(tpl, raw);
-          tpl.content.querySelectorAll('script, iframe, object, embed').forEach(function (n) { n.remove(); });
-          var safeHandler = /^[a-zA-Z0-9_$.]+\([^<>]*\);?$/;
-          tpl.content.querySelectorAll('*').forEach(function (node) {
-            var attrs = Array.prototype.slice.call(node.attributes || []);
-            for (var i = 0; i < attrs.length; i += 1) {
-              var name = attrs[i].name.toLowerCase();
-              var val = (attrs[i].value || '').trim();
-              var valLower = val.toLowerCase();
-              if ((name === 'href' || name === 'src' || name === 'xlink:href' || name === 'action' || name === 'formaction') && (valLower.indexOf('javascript:') === 0 || valLower.indexOf('data:text/html') === 0)) {
-                node.removeAttribute(attrs[i].name);
-              } else if (name.indexOf('on') === 0) {
-                if (!safeHandler.test(val) || /alert\s*\(|eval\s*\(|Function\s*\(|document\.cookie|fetch\s*\(|XMLHttpRequest/i.test(val)) {
-                  node.removeAttribute(attrs[i].name);
-                }
-              }
-            }
-          });
-          return nativeGet.call(tpl);
+          var container = sanitizeContainer(raw, targetEl);
+          return nativeGet.call(container);
         };
         Object.defineProperty(proto, 'innerHTML', {
           configurable: true,
@@ -305,7 +351,8 @@
               nativeSet.call(this, val);
               return;
             }
-            nativeSet.call(this, global.vibeSanitizeHTML(val));
+            nativeSet.call(this, global.vibeSanitizeHTML(val, this));
+            global.vibeApplySafeStyles(this);
           }
         });
       }
@@ -354,9 +401,25 @@
     return token;
   }
 
+  var DELEGATE_BLOCKLIST = new Set([
+    'eval', 'Function', 'fetch', 'XMLHttpRequest', 'open', 'alert', 'confirm', 'prompt',
+    'setTimeout', 'setInterval', 'postMessage', 'saveAppUserData', 'syncAppUserData',
+    'logout', 'vibeSetHTML', 'vibeAppendHTML', 'vibeSanitizeHTML', 'importScripts',
+    'navigator', 'location', 'history'
+  ]);
+
   function resolveFn(name) {
+    if (typeof name !== 'string' || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) return null;
+    if (DELEGATE_BLOCKLIST.has(name)) return null;
+    if (!Object.prototype.hasOwnProperty.call(global, name)) return null;
     var fn = global[name];
-    return typeof fn === 'function' ? fn : null;
+    if (typeof fn !== 'function') return null;
+    try {
+      if (/\[native code\]/.test(Function.prototype.toString.call(fn))) return null;
+    } catch (_) {
+      return null;
+    }
+    return fn;
   }
 
   function runPayload(el, evt, payload) {
