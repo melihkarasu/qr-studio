@@ -1,3 +1,13 @@
+/* Standalone Runtime Shim (qr-studio) — zero-backend, zero-login, localStorage-only via VibeRuntime */
+window.__VIBE_STANDALONE__ = true;
+window.__VIBE_APP_ID__ = "qr-studio";
+if (typeof window.isLoggedIn !== 'function') window.isLoggedIn = function () { return false; };
+if (typeof window.getCurrentUser !== 'function') window.getCurrentUser = function () { return null; };
+if (typeof window.syncAppUserData !== 'function') window.syncAppUserData = async function () { return null; };
+if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async function (aid, k, v) {
+  return window.VibeRuntime ? window.VibeRuntime.storage.set(aid, k, v) : false;
+};
+
 let currentTab = 'url';
 let currentLogo = null;
 let qrCodeInstance = null;

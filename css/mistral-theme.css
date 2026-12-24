@@ -783,6 +783,92 @@ html:has(dialog:modal) {
   overflow: clip;
 }
 
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.vibe-confirm-dialog {
+  width: min(26rem, calc(100% - 2rem));
+  margin: auto;
+  padding: 0;
+  border-radius: 1rem;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #0F172A;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
+}
+
+.vibe-confirm-body {
+  padding: 1.5rem;
+}
+
+.vibe-confirm-title {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+}
+
+.vibe-confirm-message {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #475569;
+  margin: 0.625rem 0 0;
+}
+
+.vibe-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.vibe-confirm-btn {
+  padding: 0.5rem 0.95rem;
+  border-radius: 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.vibe-confirm-btn-cancel {
+  background: #FFFFFF;
+  color: #475569;
+  border: 1px solid #CBD5E1;
+}
+
+.vibe-confirm-btn-cancel:hover {
+  background: #F8FAFC;
+  color: #0F172A;
+}
+
+.vibe-confirm-btn-danger {
+  background: #E11D48;
+  color: #FFFFFF;
+  border: 1px solid #BE123C;
+}
+
+.vibe-confirm-btn-danger:hover {
+  background: #BE123C;
+}
+
+.vibe-confirm-btn-primary {
+  background: #FA520F;
+  color: #FFFFFF;
+  border: 1px solid #CC3A05;
+}
+
+.vibe-confirm-btn-primary:hover {
+  background: #E04406;
+}
+
 /* 9.4 Intrinsic Size Animations for <details> Accordions */
 details {
   overflow: clip;

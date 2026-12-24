@@ -21,20 +21,34 @@
 
   var isStandalone = detectStandalone();
 
-  // Standalone & Monorepo ortak <wa-icon> Custom Element desteği
+  // Standalone & Monorepo ortak <wa-icon> Custom Element desteği (Font Awesome CDN bağımlılığı olmadan inline SVG)
   try {
     if (typeof customElements !== 'undefined' && !customElements.get('wa-icon')) {
       customElements.define('wa-icon', class extends HTMLElement {
         connectedCallback() {
-          var name = this.getAttribute('name');
+          var name = (this.getAttribute('name') || '').trim();
           this.style.display = 'inline-flex';
           this.style.alignItems = 'center';
           this.style.justifyContent = 'center';
           this.style.lineHeight = '1';
           if (!this.firstChild && name && /^[a-z0-9-]+$/i.test(name)) {
-            var iconEl = document.createElement('i');
-            iconEl.className = 'fa-solid fa-' + name;
-            this.appendChild(iconEl);
+            var ns = 'http://www.w3.org/2000/svg';
+            var svg = document.createElementNS(ns, 'svg');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '2');
+            svg.setAttribute('stroke-linecap', 'round');
+            svg.setAttribute('stroke-linejoin', 'round');
+            svg.setAttribute('width', '16');
+            svg.setAttribute('height', '16');
+            svg.setAttribute('aria-hidden', 'true');
+            var circle = document.createElementNS(ns, 'circle');
+            circle.setAttribute('cx', '12');
+            circle.setAttribute('cy', '12');
+            circle.setAttribute('r', '9');
+            svg.appendChild(circle);
+            this.appendChild(svg);
           }
         }
       });
@@ -359,8 +373,209 @@
     } catch (_) {}
   })();
 
+  function encodeToken(str) {
+    var input = String(str == null ? '' : str);
+    try {
+      var bytes = new TextEncoder().encode(input);
+      var bin = '';
+      for (var i = 0; i < bytes.length; i += 1) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return 's:' + btoa(bin);
+    } catch (_) {
+      return 's:' + btoa(unescape(encodeURIComponent(input)));
+    }
+  }
+
+  function bindDialogLightDismiss(dialog) {
+    if (!dialog || dialog._vibeConfirmDismissBound) return;
+    if (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype) return;
+    dialog._vibeConfirmDismissBound = true;
+    var outside = function (e) {
+      var r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    var pressedOutside = false;
+    dialog.addEventListener('pointerdown', function (e) { pressedOutside = outside(e); });
+    dialog.addEventListener('pointerup', function (e) { if (pressedOutside && outside(e)) dialog.close(); });
+  }
+
+  function confirmDialog(message, opts) {
+    var options = opts || {};
+    var title = options.title || 'İşlemi Onayla';
+    var confirmLabel = options.confirmLabel || 'Onayla';
+    var cancelLabel = options.cancelLabel || 'Vazgeç';
+    var destructive = options.destructive !== false;
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return Promise.resolve(typeof global.confirm === 'function' ? global.confirm(String(message || '')) : false);
+    }
+    var dlg = document.getElementById('vibe-confirm-dialog');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'vibe-confirm-dialog';
+      dlg.className = 'vibe-dialog vibe-confirm-dialog';
+      dlg.setAttribute('aria-labelledby', 'vibe-confirm-title');
+      dlg.setAttribute('closedby', 'any');
+
+      var form = document.createElement('form');
+      form.method = 'dialog';
+      form.className = 'vibe-confirm-body';
+
+      var h1 = document.createElement('h1');
+      h1.id = 'vibe-confirm-title';
+      h1.className = 'vibe-confirm-title';
+
+      var p = document.createElement('p');
+      p.id = 'vibe-confirm-message';
+      p.className = 'vibe-confirm-message';
+
+      var actions = document.createElement('div');
+      actions.className = 'vibe-confirm-actions';
+
+      var cancelBtn = document.createElement('button');
+      cancelBtn.type = 'submit';
+      cancelBtn.value = 'cancel';
+      cancelBtn.id = 'vibe-confirm-cancel';
+      cancelBtn.className = 'vibe-confirm-btn vibe-confirm-btn-cancel';
+      cancelBtn.setAttribute('autofocus', '');
+
+      var okBtn = document.createElement('button');
+      okBtn.type = 'submit';
+      okBtn.value = 'confirm';
+      okBtn.id = 'vibe-confirm-ok';
+      okBtn.className = 'vibe-confirm-btn vibe-confirm-btn-danger';
+
+      actions.appendChild(cancelBtn);
+      actions.appendChild(okBtn);
+      form.appendChild(h1);
+      form.appendChild(p);
+      form.appendChild(actions);
+      dlg.appendChild(form);
+      document.body.appendChild(dlg);
+    }
+    if (typeof dlg.showModal !== 'function') {
+      return Promise.resolve(typeof global.confirm === 'function' ? global.confirm(String(message || '')) : false);
+    }
+    var titleEl = document.getElementById('vibe-confirm-title');
+    var msgEl = document.getElementById('vibe-confirm-message');
+    var cancelEl = document.getElementById('vibe-confirm-cancel');
+    var okEl = document.getElementById('vibe-confirm-ok');
+    if (titleEl) titleEl.textContent = String(title);
+    if (msgEl) msgEl.textContent = String(message || '');
+    if (cancelEl) cancelEl.textContent = String(cancelLabel);
+    if (okEl) {
+      okEl.textContent = String(confirmLabel);
+      okEl.className = destructive
+        ? 'vibe-confirm-btn vibe-confirm-btn-danger'
+        : 'vibe-confirm-btn vibe-confirm-btn-primary';
+    }
+    bindDialogLightDismiss(dlg);
+    dlg.returnValue = '';
+    return new Promise(function (resolve) {
+      dlg.addEventListener('close', function () {
+        var rv = dlg.returnValue;
+        dlg.returnValue = '';
+        resolve(rv === 'confirm');
+      }, { once: true });
+      dlg.showModal();
+    });
+  }
+
+  function promptDialog(message, defaultValue, opts) {
+    var options = opts || {};
+    var title = options.title || 'Bilgi Girişi';
+    var confirmLabel = options.confirmLabel || 'Kaydet';
+    var cancelLabel = options.cancelLabel || 'Vazgeç';
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return Promise.resolve(typeof global.prompt === 'function' ? global.prompt(String(message || ''), defaultValue || '') : null);
+    }
+    var dlg = document.getElementById('vibe-prompt-dialog');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'vibe-prompt-dialog';
+      dlg.className = 'vibe-dialog vibe-confirm-dialog';
+      dlg.setAttribute('aria-labelledby', 'vibe-prompt-title');
+      dlg.setAttribute('closedby', 'any');
+
+      var form = document.createElement('form');
+      form.method = 'dialog';
+      form.className = 'vibe-confirm-body';
+
+      var h1 = document.createElement('h1');
+      h1.id = 'vibe-prompt-title';
+      h1.className = 'vibe-confirm-title';
+
+      var p = document.createElement('p');
+      p.id = 'vibe-prompt-message';
+      p.className = 'vibe-confirm-message';
+
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.id = 'vibe-prompt-input';
+      input.className = 'w-full mt-3 px-3 py-2 rounded-xl bg-white border border-mistral-hairline text-sm text-mistral-ink focus:outline-none';
+      input.setAttribute('autofocus', '');
+      input.setAttribute('required', '');
+
+      var actions = document.createElement('div');
+      actions.className = 'vibe-confirm-actions';
+
+      var cancelBtn = document.createElement('button');
+      cancelBtn.type = 'submit';
+      cancelBtn.value = 'cancel';
+      cancelBtn.setAttribute('formnovalidate', '');
+      cancelBtn.className = 'vibe-confirm-btn vibe-confirm-btn-cancel';
+      cancelBtn.textContent = cancelLabel;
+
+      var okBtn = document.createElement('button');
+      okBtn.type = 'submit';
+      okBtn.value = 'confirm';
+      okBtn.id = 'vibe-prompt-ok';
+      okBtn.className = 'vibe-confirm-btn vibe-confirm-btn-primary';
+      okBtn.textContent = confirmLabel;
+
+      actions.appendChild(cancelBtn);
+      actions.appendChild(okBtn);
+      form.appendChild(h1);
+      form.appendChild(p);
+      form.appendChild(input);
+      form.appendChild(actions);
+      dlg.appendChild(form);
+      document.body.appendChild(dlg);
+    }
+    if (typeof dlg.showModal !== 'function') {
+      return Promise.resolve(typeof global.prompt === 'function' ? global.prompt(String(message || ''), defaultValue || '') : null);
+    }
+    var titleEl = document.getElementById('vibe-prompt-title');
+    var msgEl = document.getElementById('vibe-prompt-message');
+    var inputEl = document.getElementById('vibe-prompt-input');
+    var okEl = document.getElementById('vibe-prompt-ok');
+    if (titleEl) titleEl.textContent = String(title);
+    if (msgEl) msgEl.textContent = String(message || '');
+    if (inputEl) inputEl.value = String(defaultValue == null ? '' : defaultValue);
+    if (okEl) okEl.textContent = String(confirmLabel);
+    bindDialogLightDismiss(dlg);
+    dlg.returnValue = '';
+    return new Promise(function (resolve) {
+      dlg.addEventListener('close', function () {
+        var rv = dlg.returnValue;
+        dlg.returnValue = '';
+        if (rv === 'confirm' && inputEl) {
+          var v = inputEl.value.trim();
+          resolve(v || null);
+        } else {
+          resolve(null);
+        }
+      }, { once: true });
+      dlg.showModal();
+    });
+  }
+
+  global.vibeEncodeToken = encodeToken;
+  global.vibeConfirm = confirmDialog;
+  global.vibePrompt = promptDialog;
+
   global.VibeRuntime = {
-    version: '1.2.0',
+    version: '1.3.0',
     mode: isStandalone ? 'standalone' : 'monorepo',
     isStandalone: isStandalone,
     isMonorepo: !isStandalone,
@@ -371,6 +586,9 @@
     copyToClipboard: function (t, m) { return global.safeCopyToClipboard(t, m); },
     setHTML: function (el, h) { return global.vibeSetHTML(el, h); },
     appendHTML: function (el, h) { return global.vibeAppendHTML(el, h); },
+    encodeToken: encodeToken,
+    confirm: confirmDialog,
+    prompt: promptDialog,
     storage: storage
   };
 
