@@ -10,6 +10,7 @@ if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async
 
 let currentTab = 'url';
 let currentLogo = null;
+let activePresetKey = null;
 let qrCodeInstance = null;
 let qrToastTimer = null;
 let qrInitialized = false;
@@ -28,13 +29,22 @@ const CRYPTO_PLACEHOLDERS = {
   solana: 'Solana cüzdan adresiniz'
 };
 
-// Preset Logo SVG data URIs
+function makePresetSvgDataUrl(pathMarkup, fillColor) {
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">' +
+    '<rect x="4" y="4" width="120" height="120" rx="28" fill="#ffffff"/>' +
+    `<g transform="translate(24 24) scale(3.3333)" fill="${fillColor}">${pathMarkup}</g>` +
+    '</svg>';
+  return 'data:image/svg+xml;base64,' + toBase64Utf8(svg);
+}
+
+// Preset Logo SVG data URIs (explicit 128x128 dimensions + base64 for cross-browser Canvas/SVG QR rendering)
 const presetLogos = {
-  github: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%230f172a"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>',
-  wifi: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%230f172a"><path d="M12 3c-4.97 0-9.47 2.01-12.73 5.27l1.41 1.41C3.41 6.95 7.47 5 12 5s8.59 1.95 11.32 4.68l1.41-1.41C21.47 5.01 16.97 3 12 3zm0 4c-3.87 0-7.37 1.57-9.9 4.1l1.41 1.41C5.64 10.38 8.64 9 12 9s6.36 1.38 8.49 3.51l1.41-1.41C19.37 8.57 15.87 7 12 7zm0 4c-2.76 0-5.26 1.12-7.07 2.93l1.41 1.41C7.75 13.93 9.75 13 12 13s4.25.93 5.66 2.34l1.41-1.41C17.26 12.12 14.76 11 12 11zm0 4c-1.66 0-3.16.67-4.24 1.76l4.24 4.24 4.24-4.24C15.16 15.67 13.66 15 12 15z"/></svg>',
-  link: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%230f172a"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>',
-  star: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23eab308"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>',
-  bolt: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23f59e0b"><path d="M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.97 17.55 11 21 11 21z"/></svg>'
+  github: makePresetSvgDataUrl('<path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>', '#0f172a'),
+  wifi: makePresetSvgDataUrl('<path d="M12 3c-4.97 0-9.47 2.01-12.73 5.27l1.41 1.41C3.41 6.95 7.47 5 12 5s8.59 1.95 11.32 4.68l1.41-1.41C21.47 5.01 16.97 3 12 3zm0 4c-3.87 0-7.37 1.57-9.9 4.1l1.41 1.41C5.64 10.38 8.64 9 12 9s6.36 1.38 8.49 3.51l1.41-1.41C19.37 8.57 15.87 7 12 7zm0 4c-2.76 0-5.26 1.12-7.07 2.93l1.41 1.41C7.75 13.93 9.75 13 12 13s4.25.93 5.66 2.34l1.41-1.41C17.26 12.12 14.76 11 12 11zm0 4c-1.66 0-3.16.67-4.24 1.76l4.24 4.24 4.24-4.24C15.16 15.67 13.66 15 12 15z"/>', '#0f172a'),
+  link: makePresetSvgDataUrl('<path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>', '#0f172a'),
+  star: makePresetSvgDataUrl('<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>', '#eab308'),
+  bolt: makePresetSvgDataUrl('<path d="M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.97 17.55 11 21 11 21z"/>', '#f59e0b')
 };
 
 // -------------------------------------------------------------
@@ -292,8 +302,51 @@ function handleBgChange() {
   }
 }
 
+function updatePresetLogoButtons() {
+  if (typeof document.querySelectorAll !== 'function') return;
+  document.querySelectorAll('button[data-preset-logo]').forEach((btn) => {
+    const key = btn.getAttribute('data-preset-logo');
+    if (key && key === activePresetKey) {
+      btn.className = 'px-3 py-1.5 rounded-xl bg-teal-500/15 border border-teal-500 text-teal-700 font-semibold text-xs flex items-center gap-1.5 transition';
+    } else {
+      btn.className = 'px-3 py-1.5 rounded-xl bg-white border border-mistral-hairline hover:border-mistral-hairline text-xs flex items-center gap-1.5 transition';
+    }
+  });
+}
+
+function normalizeSvgDataUrl(dataUrl) {
+  const raw = String(dataUrl || '');
+  if (!/^data:image\/svg\+xml/i.test(raw)) return raw;
+  const commaIdx = raw.indexOf(',');
+  if (commaIdx === -1) return raw;
+  const header = raw.slice(0, commaIdx);
+  const body = raw.slice(commaIdx + 1);
+  let svgText = '';
+  try {
+    if (/;base64/i.test(header)) {
+      const bin = atob(body);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+      svgText = new TextDecoder('utf-8').decode(bytes);
+    } else {
+      svgText = decodeURIComponent(body);
+    }
+  } catch (_) {
+    return raw;
+  }
+  const patched = svgText.replace(/<svg\b([^>]*)>/i, (match, attrs) => {
+    let nextAttrs = attrs;
+    if (!/\bwidth\s*=/i.test(nextAttrs)) nextAttrs += ' width="128"';
+    if (!/\bheight\s*=/i.test(nextAttrs)) nextAttrs += ' height="128"';
+    return `<svg${nextAttrs}>`;
+  });
+  return 'data:image/svg+xml;base64,' + toBase64Utf8(patched);
+}
+
 function setPresetLogo(key) {
   currentLogo = presetLogos[key] || null;
+  activePresetKey = currentLogo ? key : null;
+  updatePresetLogoButtons();
   if (currentLogo) {
     getEl('btn-remove-logo')?.classList.remove('hidden');
     getEl('logo-sliders')?.classList.remove('hidden');
@@ -358,11 +411,13 @@ function handleFileUpload(event) {
     const result = e.target.result;
     const apply = (finalUrl) => {
       currentLogo = finalUrl;
+      activePresetKey = null;
+      updatePresetLogoButtons();
       getEl('btn-remove-logo')?.classList.remove('hidden');
       getEl('logo-sliders')?.classList.remove('hidden');
       updateQR();
     };
-    if (isSvg) apply(result);
+    if (isSvg) apply(normalizeSvgDataUrl(result));
     else downscaleLogoDataUrl(result, apply);
   };
   reader.readAsDataURL(file);
@@ -370,6 +425,8 @@ function handleFileUpload(event) {
 
 function removeLogo() {
   currentLogo = null;
+  activePresetKey = null;
+  updatePresetLogoButtons();
   const fileEl = getEl('file-logo');
   if (fileEl) fileEl.value = '';
   getEl('btn-remove-logo')?.classList.add('hidden');
@@ -387,7 +444,7 @@ function setActionButtonsDisabled(disabled) {
   });
 }
 
-function buildQROptions(customSize = 280, dataOverride = null) {
+function buildQROptions(customSize = 280, dataOverride = null, renderType = 'canvas') {
   const data = dataOverride !== null ? dataOverride : getPayloadData();
   const dotsType = getEl('opt-dots-type')?.value || 'rounded';
   const csType = getEl('opt-corners-square-type')?.value || 'extra-rounded';
@@ -425,10 +482,19 @@ function buildQROptions(customSize = 280, dataOverride = null) {
   const lSize = Number.isNaN(lSizeParsed) ? 0.35 : lSizeParsed;
   const lMargin = parseLogoMargin(getEl('logo-margin')?.value);
 
+  const imageOptions = {
+    hideBackgroundDots: true,
+    margin: lMargin,
+    imageSize: lSize
+  };
+  if (currentLogo && !/^data:|^blob:/i.test(currentLogo)) {
+    imageOptions.crossOrigin = 'anonymous';
+  }
+
   return {
     width: customSize,
     height: customSize,
-    type: 'svg',
+    type: renderType,
     data: data,
     image: currentLogo || undefined,
     dotsOptions: dotsOptions,
@@ -437,11 +503,7 @@ function buildQROptions(customSize = 280, dataOverride = null) {
     backgroundOptions: {
       color: bg === 'transparent' ? 'transparent' : bg
     },
-    imageOptions: {
-      crossOrigin: 'anonymous',
-      margin: lMargin,
-      imageSize: lSize
-    },
+    imageOptions: imageOptions,
     qrOptions: {
       errorCorrectionLevel: ecLevel
     }
@@ -488,9 +550,9 @@ function updateQR() {
   }
 
   if (emptyEl) emptyEl.classList.add('hidden');
-  const options = buildQROptions(260, state.data);
+  const options = buildQROptions(260, state.data, 'canvas');
 
-  // Recreate instance so removing a logo or disabling gradient never leaves stale SVG state
+  // Recreate instance so removing a logo or disabling gradient never leaves stale renderer state
   qrCodeInstance = new QRCodeStyling(options);
   container.replaceChildren();
   qrCodeInstance.append(container);
@@ -510,7 +572,7 @@ function downloadQR(format) {
     return;
   }
   const size = Number.parseInt(getEl('export-size')?.value, 10) || 1000;
-  const highResOptions = buildQROptions(size, state.data);
+  const highResOptions = buildQROptions(size, state.data, format === 'svg' ? 'svg' : 'canvas');
   const downloader = new QRCodeStyling(highResOptions);
   showQrToast('QR Kod ' + String(format).toUpperCase() + ' olarak indiriliyor...');
   downloader.download({
@@ -533,8 +595,7 @@ function copyQrToClipboard() {
     showQrToast('Bu tarayıcı veya bağlantı görsel pano kopyalamayı desteklemiyor. PNG indirebilirsiniz.', true);
     return;
   }
-  const options = buildQROptions(600, state.data);
-  options.type = 'canvas';
+  const options = buildQROptions(600, state.data, 'canvas');
   const cCode = new QRCodeStyling(options);
   cCode.getRawData('png').then((blob) => {
     if (!blob) {
@@ -1058,6 +1119,8 @@ function restoreSavedQR(id) {
 
   if (qr.logo) {
     currentLogo = qr.logo;
+    activePresetKey = Object.keys(presetLogos).find((k) => presetLogos[k] === qr.logo) || null;
+    updatePresetLogoButtons();
     getEl('btn-remove-logo')?.classList.remove('hidden');
     getEl('logo-sliders')?.classList.remove('hidden');
     if (qr.logoSize !== undefined && qr.logoSize !== null) {
@@ -1182,6 +1245,8 @@ window.__QR_STUDIO_API__ = {
   loadSavedQrs,
   isStandaloneMode,
   toBase64Utf8,
+  presetLogos,
+  normalizeSvgDataUrl,
   initQRStudio
 };
 
