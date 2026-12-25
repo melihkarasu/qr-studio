@@ -912,7 +912,7 @@ async function saveCurrentQR() {
     cornersSquareType: getEl('opt-corners-square-type')?.value || 'extra-rounded',
     cornersDotType: getEl('opt-corners-dot-type')?.value || 'dot',
     ecLevel: document.querySelector('input[name="ec-level"]:checked')?.value || 'Q',
-    logo: currentLogo || null,
+    logo: activePresetKey ? ('preset:' + activePresetKey) : (currentLogo || null),
     logoSize: getEl('logo-size')?.value ?? '0.35',
     logoMargin: getEl('logo-margin')?.value ?? '5',
     date: new Date().toLocaleString('tr-TR')
@@ -1117,9 +1117,22 @@ function restoreSavedQR(id) {
     if (ecRadio) ecRadio.checked = true;
   }
 
-  if (qr.logo) {
-    currentLogo = qr.logo;
-    activePresetKey = Object.keys(presetLogos).find((k) => presetLogos[k] === qr.logo) || null;
+  let resolvedLogo = null;
+  let resolvedPreset = null;
+  if (typeof qr.logo === 'string' && qr.logo.startsWith('preset:')) {
+    const key = qr.logo.slice(7);
+    if (presetLogos[key]) {
+      resolvedPreset = key;
+      resolvedLogo = presetLogos[key];
+    }
+  } else if (qr.logo) {
+    resolvedLogo = qr.logo;
+    resolvedPreset = Object.keys(presetLogos).find((k) => presetLogos[k] === qr.logo) || null;
+  }
+
+  if (resolvedLogo) {
+    currentLogo = resolvedLogo;
+    activePresetKey = resolvedPreset;
     updatePresetLogoButtons();
     getEl('btn-remove-logo')?.classList.remove('hidden');
     getEl('logo-sliders')?.classList.remove('hidden');
